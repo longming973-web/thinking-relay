@@ -1,0 +1,22 @@
+{
+  "name": "thinking-relay",
+  "version": "0.1.0",
+  "description": "在 ChatGPT 普通 Chat 与 Codex 之间编排可恢复、可复核的复杂任务接力。",
+  "author": {
+    "name": "WLM"
+  },
+  "keywords": ["planning", "review", "handoff", "workflow"],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "思考接力",
+    "shortDescription": "让 ChatGPT 规划复核，Codex 负责执行",
+    "longDescription": "为复杂任务建立规划、执行和复核三阶段接力；自动接力失败时保留可复制的手动接力包。",
+    "developerName": "WLM",
+    "category": "Productivity",
+    "capabilities": ["Planning", "Review", "Local workflow"],
+    "defaultPrompt": [
+      "使用思考接力处理这个复杂任务，并保留规划、执行和复核证据。"
+    ],
+    "brandColor": "#2563EB"
+  }
+}
