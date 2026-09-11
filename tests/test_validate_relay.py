@@ -205,6 +205,48 @@ plain credential sk-live-secret-value
 
         self.assertTrue(validate_task(self.task_dir, "review-ready")["ok"])
 
+    def test_review_stage_rejects_checkbox_placeholders_but_accepts_evidence(self):
+        self.write_state("review-ready")
+        (self.task_dir / "04-复核请求.md").write_text(
+            "# 复核请求\n## 真实执行证据\n见执行记录\n", encoding="utf-8"
+        )
+        (self.task_dir / "03-执行记录.md").write_text(
+            """# 执行记录
+## 修改文件
+- [ ]
+## 执行测试
+- [ ] 待填写
+## 测试结果
+  -   [   ]   TODO
+## 未解决问题
+- [ ] tBd
+""",
+            encoding="utf-8",
+        )
+
+        rejected = validate_task(self.task_dir, "review-ready")
+
+        self.assertFalse(rejected["ok"])
+        errors = " ".join(rejected["errors"])
+        for heading in ["修改文件", "执行测试", "测试结果", "未解决问题"]:
+            self.assertIn(heading, errors)
+
+        (self.task_dir / "03-执行记录.md").write_text(
+            """# 执行记录
+## 修改文件
+- [x] scripts/validate_relay.py
+## 执行测试
+- [X] python -m unittest discover -s tests -v
+## 测试结果
+- [ x ] 28 tests passed
+## 未解决问题
+- [x] 未发现阻断问题
+""",
+            encoding="utf-8",
+        )
+
+        self.assertTrue(validate_task(self.task_dir, "review-ready")["ok"])
+
     def test_final_stage_requires_passed_status_and_review_result(self):
         self.write_state("passed")
         missing = validate_task(self.task_dir, "final")

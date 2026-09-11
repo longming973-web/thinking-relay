@@ -179,7 +179,12 @@ def _has_evidence(content: str) -> bool:
         normalized = line.strip()
         if not normalized or normalized.startswith("#"):
             continue
-        normalized = normalized.strip("-* ").strip("`").strip()
+        normalized = re.sub(
+            r"^(?:[-*+]\s*)?(?:\[\s*x?\s*\]\s*)?",
+            "",
+            normalized,
+            flags=re.I,
+        ).strip("`").strip()
         if normalized.lower() not in PLACEHOLDERS:
             return True
     return False
