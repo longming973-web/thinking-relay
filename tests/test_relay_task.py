@@ -174,11 +174,68 @@ class RelayTaskTests(unittest.TestCase):
     def test_approve_files_is_deduplicated_and_deterministic(self):
         task_dir = self.new_task()
 
-        state = approve_files(task_dir, ["b.md", "a.md", "b.md"])
-        state = approve_files(task_dir, ["c.md", "a.md"])
+        state = approve_files(
+            task_dir,
+            ["b.md", "evidence\\.\\sub\\..\\proof.md", "a.md", "b.md"],
+        )
+        state = approve_files(task_dir, ["folder//../c.md", "a.md"])
 
-        self.assertEqual(state["approved_files"], ["a.md", "b.md", "c.md"])
+        self.assertEqual(
+            state["approved_files"],
+            ["a.md", "b.md", "c.md", "evidence/proof.md"],
+        )
         self.assertEqual(load_state(task_dir), state)
+
+    def test_approve_files_rejects_non_relative_or_escaping_paths(self):
+        task_dir = self.new_task()
+        invalid_paths = [
+            "",
+            "   ",
+            str(self.project / "absolute.md"),
+            "/absolute.md",
+            r"C:\absolute.md",
+            r"C:drive-qualified.md",
+            r"\\server\share\file.md",
+            "../outside.md",
+            "safe/../../outside.md",
+            r"safe\..\..\outside.md",
+        ]
+
+        for invalid_path in invalid_paths:
+            with self.subTest(path=invalid_path):
+                with self.assertRaisesRegex(ValueError, "relative path"):
+                    approve_files(task_dir, [invalid_path])
+                self.assertEqual(load_state(task_dir)["approved_files"], [])
+
+    def test_cli_approve_files_enforces_relative_paths(self):
+        task_dir = self.new_task()
+        base_command = [
+            sys.executable,
+            str(SCRIPTS_ROOT / "relay_task.py"),
+            "approve-files",
+            "--task-dir",
+            str(task_dir),
+        ]
+
+        rejected = subprocess.run(
+            [*base_command, "--file", "../outside.md"],
+            check=False,
+            capture_output=True,
+            encoding="utf-8",
+        )
+        self.assertNotEqual(rejected.returncode, 0)
+        self.assertEqual(rejected.stdout, "")
+        self.assertFalse(json.loads(rejected.stderr)["ok"])
+        self.assertEqual(load_state(task_dir)["approved_files"], [])
+
+        approved = subprocess.run(
+            [*base_command, "--file", r"证据\.\子目录\..\记录.md"],
+            check=True,
+            capture_output=True,
+            encoding="utf-8",
+        )
+        payload = json.loads(approved.stdout)
+        self.assertEqual(payload["state"]["approved_files"], ["证据/记录.md"])
 
     def test_cli_create_and_resume_emit_one_json_object(self):
         command = [
@@ -194,7 +251,9 @@ class RelayTaskTests(unittest.TestCase):
             "--template-root",
             str(self.templates),
         ]
-        created = subprocess.run(command, check=True, capture_output=True, text=True)
+        created = subprocess.run(
+            command, check=True, capture_output=True, encoding="utf-8"
+        )
         payload = json.loads(created.stdout)
         self.assertEqual(created.stdout.count("\n"), 1)
         self.assertTrue(payload["ok"])
@@ -211,7 +270,7 @@ class RelayTaskTests(unittest.TestCase):
             ],
             check=True,
             capture_output=True,
-            text=True,
+            encoding="utf-8",
         )
         resume_payload = json.loads(resumed.stdout)
         self.assertEqual(resume_payload["task_dir"], payload["task_dir"])

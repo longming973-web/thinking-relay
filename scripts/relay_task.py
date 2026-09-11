@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import sys
 import tempfile
 from datetime import datetime, timezone
@@ -203,6 +204,30 @@ def transition_task(task_dir: Path, target: str, error: str = "") -> dict:
     return next_state
 
 
+def _normalize_relative_path(value: str) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError("Approved file must be a non-empty relative path")
+
+    candidate = value.strip().replace("\\", "/")
+    if candidate.startswith("/") or re.match(r"^[A-Za-z]:", candidate):
+        raise ValueError(f"Approved file must be a relative path: {value}")
+
+    parts: list[str] = []
+    for part in candidate.split("/"):
+        if part in {"", "."}:
+            continue
+        if part == "..":
+            if not parts:
+                raise ValueError(f"Approved file must be a relative path inside project root: {value}")
+            parts.pop()
+            continue
+        parts.append(part)
+
+    if not parts:
+        raise ValueError("Approved file must be a non-empty relative path")
+    return "/".join(parts)
+
+
 def approve_files(task_dir: Path, files: list[str]) -> dict:
     task_dir = Path(task_dir).resolve()
     state = load_state(task_dir)
@@ -211,7 +236,8 @@ def approve_files(task_dir: Path, files: list[str]) -> dict:
         raise ValueError("approved_files must be a list")
 
     next_state = dict(state)
-    next_state["approved_files"] = sorted(set(approved).union(files))
+    normalized = [_normalize_relative_path(path) for path in [*approved, *files]]
+    next_state["approved_files"] = sorted(set(normalized))
     next_state["updated_at"] = _now()
     _write_state(task_dir, next_state)
     return next_state
