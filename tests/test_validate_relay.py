@@ -247,6 +247,32 @@ plain credential sk-live-secret-value
 
         self.assertTrue(validate_task(self.task_dir, "review-ready")["ok"])
 
+    def test_review_stage_rejects_markdown_wrapped_placeholders_and_rule(self):
+        self.write_state("review-ready")
+        (self.task_dir / "04-复核请求.md").write_text(
+            "# 复核请求\n## 真实执行证据\n见执行记录\n", encoding="utf-8"
+        )
+        (self.task_dir / "03-执行记录.md").write_text(
+            """# 执行记录
+## 修改文件
+**待填写**
+## 执行测试
+*待填写*
+## 测试结果
+- **待填写**
+## 未解决问题
+---
+""",
+            encoding="utf-8",
+        )
+
+        result = validate_task(self.task_dir, "review-ready")
+
+        self.assertFalse(result["ok"])
+        errors = " ".join(result["errors"])
+        for heading in ["修改文件", "执行测试", "测试结果", "未解决问题"]:
+            self.assertIn(heading, errors)
+
     def test_final_stage_requires_passed_status_and_review_result(self):
         self.write_state("passed")
         missing = validate_task(self.task_dir, "final")

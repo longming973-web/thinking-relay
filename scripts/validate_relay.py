@@ -184,7 +184,7 @@ def _has_evidence(content: str) -> bool:
             "",
             normalized,
             flags=re.I,
-        ).strip("`").strip()
+        ).strip("-* `").strip()
         if normalized.lower() not in PLACEHOLDERS:
             return True
     return False
