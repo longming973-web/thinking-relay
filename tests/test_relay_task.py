@@ -112,11 +112,21 @@ class RelayTaskTests(unittest.TestCase):
         self.assertEqual(browser.count(plan_received), 1)
         self.assertNotIn("逐字写入 `02-规划结果.md`", skill)
         self.assertNotIn("逐字写入 `05-复核结果.md`", skill)
+        execute = (
+            "python scripts/relay_task.py transition --task-dir TASK_DIR "
+            "--to executing"
+        )
+        self.assertIn(execute, skill)
         review_passed = (
             "python scripts/relay_task.py transition --task-dir TASK_DIR --to passed"
         )
+        review_revising = (
+            "python scripts/relay_task.py transition --task-dir TASK_DIR "
+            "--to revising"
+        )
         self.assertEqual(skill.count(review_passed), 1)
         self.assertNotIn(review_passed, browser)
+        self.assertNotIn(review_revising, browser)
         self.assertIn("本协议不作复核决定", browser)
         self.assertIn("规划阶段的全部浏览器发送或提交动作合计最多 2 次", browser)
         self.assertIn("复核阶段的全部浏览器发送或提交动作合计最多 2 次", browser)
