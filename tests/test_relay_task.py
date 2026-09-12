@@ -51,6 +51,31 @@ class RelayTaskTests(unittest.TestCase):
         for state in states:
             transition_task(task_dir, state)
 
+    def test_repository_templates_satisfy_contract(self):
+        template_root = REPO_ROOT / "assets" / "templates"
+        template_names = (
+            "planning-request.md",
+            "execution-record.md",
+            "review-request.md",
+        )
+        templates = {}
+
+        for template_name in template_names:
+            template_path = template_root / template_name
+            self.assertTrue(
+                template_path.is_file(), f"missing template: {template_name}"
+            )
+            content = template_path.read_text(encoding="utf-8")
+            self.assertNotIn("TODO", content.upper())
+            self.assertNotIn("TBD", content.upper())
+            templates[template_name] = content
+
+        planning_template = templates["planning-request.md"]
+        for marker in (
+            "{{TASK_ID}}", "{{GOAL}}", "{{ACCEPTANCE}}", "{{PROJECT_SUMMARY}}"
+        ):
+            self.assertIn(marker, planning_template)
+
     def test_create_task_writes_utf8_contract(self):
         task_dir = create_task(
             self.project,
