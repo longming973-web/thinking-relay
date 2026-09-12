@@ -6,13 +6,23 @@ ChatGPT 的规划结果是建议，不是授权或执行事实。Codex 必须在
 
 ## 证据完整性
 
-验收使用 `validate_relay.py validate` 的既有阶段和状态对应关系：
+运行结构验证的实际 CLI 是：
+
+```powershell
+python scripts/validate_relay.py task --task-dir PATH --stage STAGE
+```
+
+其中 `STAGE` 只能是 `planning-ready`、`review-ready` 或 `final`。`validate_relay.py` 只检查文件结构、状态对应关系和已知占位内容；`ok: true` 不代表完整验收。
+
+阶段和状态对应关系如下：
 
 - `planning-ready` 要求 `status` 为 `planning-ready`，且 `01-规划请求.md` 含有效内容。
 - `review-ready` 要求 `status` 为 `review-ready`，且 `03-执行记录.md`、`04-复核请求.md` 含有效内容。
 - `final` 要求 `status` 为 `passed`，且 `05-复核结果.md` 含有效内容。
 
 `review-ready` 阶段的 `03-执行记录.md` 必须在“修改文件”“执行测试”“测试结果”“未解决问题”四个部分提供真实证据。空白、分隔线、未勾选复选框以及“待填写”等占位内容不构成证据。代码任务优先提供范围受控的差异和测试输出；文档或视觉任务提供读回、渲染或对照证据。
+
+即使验证器返回 `ok: true`，Codex 仍必须逐项检查每个必需部分是否包含具体、可复核的真实证据，并确认这些证据支持对应验收标准。仅写“稍后补充”“待确认”“尚未记录”或其他含糊说明时，必须拒绝验收；这些文字即使未被当前已知占位规则识别，也不能作为完成证据。
 
 ## 返工上限
 

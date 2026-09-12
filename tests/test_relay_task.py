@@ -76,6 +76,30 @@ class RelayTaskTests(unittest.TestCase):
         ):
             self.assertIn(marker, planning_template)
 
+    def test_reference_docs_preserve_privacy_and_acceptance_contracts(self):
+        references = REPO_ROOT / "skills" / "thinking-relay" / "references"
+        privacy = (references / "privacy-boundaries.md").read_text(encoding="utf-8")
+        acceptance = (references / "acceptance-rules.md").read_text(encoding="utf-8")
+
+        self.assertIn(
+            "自动接力、手动接力，以及任何本地可复制或待发送接力包",
+            privacy,
+        )
+        self.assertIn("用户确认不能覆盖此禁令", privacy)
+        self.assertIn("只检查文件结构、状态对应关系和已知占位内容", acceptance)
+        self.assertIn("`ok: true` 不代表完整验收", acceptance)
+        self.assertIn(
+            "逐项检查每个必需部分是否包含具体、可复核的真实证据",
+            acceptance,
+        )
+        for vague_text in ("稍后补充", "待确认", "尚未记录"):
+            self.assertIn(vague_text, acceptance)
+        self.assertIn(
+            "python scripts/validate_relay.py task --task-dir PATH --stage STAGE",
+            acceptance,
+        )
+        self.assertNotIn("validate_relay.py validate", acceptance)
+
     def test_create_task_writes_utf8_contract(self):
         task_dir = create_task(
             self.project,
