@@ -78,6 +78,10 @@ class RelayTaskTests(unittest.TestCase):
 
     def test_reference_docs_preserve_privacy_and_acceptance_contracts(self):
         references = REPO_ROOT / "skills" / "thinking-relay" / "references"
+        skill = (REPO_ROOT / "skills" / "thinking-relay" / "SKILL.md").read_text(
+            encoding="utf-8"
+        )
+        browser = (references / "browser-handoff.md").read_text(encoding="utf-8")
         privacy = (references / "privacy-boundaries.md").read_text(encoding="utf-8")
         acceptance = (references / "acceptance-rules.md").read_text(encoding="utf-8")
 
@@ -99,6 +103,26 @@ class RelayTaskTests(unittest.TestCase):
             acceptance,
         )
         self.assertNotIn("validate_relay.py validate", acceptance)
+        self.assertIn("`plan-received` 只表示规划结果已经保存", acceptance)
+        plan_received = (
+            "python scripts/relay_task.py transition --task-dir TASK_DIR "
+            "--to plan-received"
+        )
+        self.assertNotIn(plan_received, skill)
+        self.assertEqual(browser.count(plan_received), 1)
+        self.assertNotIn("逐字写入 `02-规划结果.md`", skill)
+        self.assertNotIn("逐字写入 `05-复核结果.md`", skill)
+        review_passed = (
+            "python scripts/relay_task.py transition --task-dir TASK_DIR --to passed"
+        )
+        self.assertEqual(skill.count(review_passed), 1)
+        self.assertNotIn(review_passed, browser)
+        self.assertIn("本协议不作复核决定", browser)
+        self.assertIn("规划阶段的全部浏览器发送或提交动作合计最多 2 次", browser)
+        self.assertIn("复核阶段的全部浏览器发送或提交动作合计最多 2 次", browser)
+        self.assertIn("澄清会消耗第二次也是最后一次额度", browser)
+        self.assertEqual(browser.count("第二次额度已用于澄清时不得再重试完整请求"), 2)
+        self.assertNotIn("回答明显不完整时最多补问一次", browser)
 
     def test_create_task_writes_utf8_contract(self):
         task_dir = create_task(

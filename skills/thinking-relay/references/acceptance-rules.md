@@ -2,7 +2,7 @@
 
 ## 规划接受
 
-ChatGPT 的规划结果是建议，不是授权或执行事实。Codex 必须在 `02-规划结果.md` 中保留原始结果，并记录“接受”“部分接受”或“拒绝”及理由。只有被 Codex 接受的规划可以进入 `plan-received`，随后按合法迁移进入 `executing`；拒绝的规划不得执行。
+ChatGPT 的规划结果是建议，不是授权或执行事实。浏览器/手动接力协议必须先在 `02-规划结果.md` 中保留原始结果，并从 `planning-sent` 或 `manual-planning` 唯一迁移一次到 `plan-received`。`plan-received` 只表示规划结果已经保存，不表示 Codex 已接受该规划。Codex 随后在结果文件中记录“接受”“部分接受”或“拒绝”及理由；只有接受或部分接受时才从 `plan-received` 迁移到 `executing`，拒绝的规划不得执行。
 
 ## 证据完整性
 
